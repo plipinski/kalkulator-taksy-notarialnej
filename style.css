@@ -114,5 +114,3 @@ td, th { text-align: left; padding: 7px 0; }
 tbody tr { border-top: 1px solid #e3e5dc; }
 :is(th, td):last-child { text-align: right; }
 tbody tr:last-child td { padding-bottom: 0; }
-
-a { display: inline-block; margin-top: 20px; color: #355d48; text-underline-offset: 3px; }
