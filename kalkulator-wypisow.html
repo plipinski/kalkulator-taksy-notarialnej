@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Kalkulator wypisów</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 100%/1.5 system-ui, sans-serif;
+      color: #233b31;
+      background: #f6f5f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100svh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+    main {
+      width: min(100%, 33rem);
+      padding: clamp(24px, 6vw, 48px);
+      border: 1px solid #dcded4;
+      border-radius: 16px;
+      background: #fffefa;
+      box-shadow: 0 8px 36px #26392b08;
+    }
+    .document {
+      position: relative;
+      width: 26px;
+      height: 32px;
+      margin: 0 0 22px 4px;
+      border: 1.5px solid #607c68;
+      border-radius: 2px;
+      box-shadow: -3px 3px #fffefa, -4px 4px #607c68;
+    }
+    .document::after {
+      content: "";
+      position: absolute;
+      inset: 9px 5px auto;
+      height: 1px;
+      background: #607c68;
+      box-shadow: 0 5px #607c68;
+    }
+    h1 {
+      margin: 0 0 28px;
+      font: normal clamp(2rem, 7vw, 2.85rem)/1.12 Georgia, serif;
+      letter-spacing: -.045em;
+    }
+    label { display: block; margin-bottom: 8px; font-weight: 600; }
+    input {
+      width: 100%;
+      padding: 12px 15px;
+      border: 1px solid #aeb8ad;
+      border-radius: 7px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+      font-size: 1.25rem;
+    }
+    input:focus-visible { outline: 2px solid #426c52; outline-offset: 2px; }
+    input[aria-invalid="true"] { border-color: #9c422f; }
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+      gap: 16px;
+    }
+    .error { margin: 6px 0 0; color: #923e2b; font-size: .88rem; }
+    .total {
+      margin: 20px 0 26px;
+      border-radius: 9px;
+      padding: 18px 22px;
+      background: #254c3d;
+      color: #fffefa;
+    }
+    .total span { display: block; font-size: .9rem; color: #e0eadf; }
+    .total .breakdown { margin-top: 8px; font-size: 1.075rem; overflow-wrap: anywhere; }
+    #unit { margin-top: 16px; padding-top: 14px; border-top: 1px solid #ffffff40; }
+    #unit output { font-size: 1.65rem; }
+    output {
+      display: block;
+      margin-top: 4px;
+      font: normal 2.75rem/1.15 Georgia, serif;
+      font-variant-numeric: lining-nums tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .9rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th { font-size: .8rem; color: #5b685e; font-weight: 500; }
+    td, th { text-align: left; padding: 7px 0; }
+    tbody tr { border-top: 1px solid #e3e5dc; }
+    :is(th, td):last-child { text-align: right; }
+    tbody tr:last-child td { padding-bottom: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="document" aria-hidden="true"></div>
+    <h1>Kalkulator wypisów</h1>
+    <div class="fields">
+      <div>
+        <label for="pages">Strony w wypisie</label>
+        <input id="pages" type="text" inputmode="numeric" placeholder="np. 15"
+               autocomplete="off" aria-describedby="error">
+        <p id="error" class="error" hidden>Wpisz liczbę całkowitą równą co najmniej 0.</p>
+      </div>
+      <div>
+        <label for="copies">Liczba wypisów</label>
+        <input id="copies" type="text" inputmode="numeric" value="1"
+               autocomplete="off" aria-describedby="copies-error">
+        <p id="copies-error" class="error" hidden>Wpisz liczbę całkowitą od 1 wzwyż.</p>
+      </div>
+    </div>
+    <div class="total">
+      <span id="total-label">Łącznie do pobrania</span>
+      <output id="total" for="pages copies" aria-labelledby="total-label" aria-describedby="breakdown">0,00 zł</output>
+      <span id="breakdown" class="breakdown"></span>
+      <div id="unit" hidden>
+        <span id="unit-label">Za jeden wypis</span>
+        <output id="unit-total" for="pages" aria-labelledby="unit-label" aria-describedby="unit-breakdown"></output>
+        <span id="unit-breakdown" class="breakdown"></span>
+      </div>
+    </div>
+    <table aria-label="Stawki za kolejne strony">
+      <thead><tr><th scope="col">Kolejne strony</th><th scope="col">Netto za stronę</th></tr></thead>
+      <tbody>
+        <tr><td>1–10</td><td>12 zł</td></tr>
+        <tr><td>11–20</td><td>10 zł</td></tr>
+        <tr><td>Od 21.</td><td>8 zł</td></tr>
+      </tbody>
+    </table>
+  </main>
+  <script>
+    const pages = document.querySelector('#pages');
+    const copies = document.querySelector('#copies');
+    const total = document.querySelector('#total');
+    const breakdown = document.querySelector('#breakdown');
+    const unit = document.querySelector('#unit');
+    const unitTotal = document.querySelector('#unit-total');
+    const unitBreakdown = document.querySelector('#unit-breakdown');
+    const copiesError = document.querySelector('#copies-error');
+    const error = document.querySelector('#error');
+    const wholeZlotys = new Intl.NumberFormat('pl-PL');
+
+    function formatMoney(grosze) {
+      const fraction = String(grosze % 100n).padStart(2, '0');
+      return `${wholeZlotys.format(grosze / 100n)},${fraction} zł`;
+    }
+
+    function showAmount(netZlotys, amount, details) {
+      const netGrosze = netZlotys * 100n;
+      const vatGrosze = netZlotys * 23n;
+      amount.value = formatMoney(netGrosze + vatGrosze);
+      details.textContent = `${formatMoney(netGrosze)} netto + ${formatMoney(vatGrosze)} VAT (23%)`;
+    }
+
+    function calculate() {
+      const value = pages.value.trim();
+      const invalid = value !== '' && !/^\d+$/.test(value);
+      const copiesValue = copies.value.trim();
+      const quantity = /^\d+$/.test(copiesValue) ? BigInt(copiesValue) : 0n;
+      pages.setAttribute('aria-invalid', String(invalid));
+      error.hidden = !invalid;
+      copies.setAttribute('aria-invalid', String(quantity < 1n));
+      copiesError.hidden = quantity >= 1n;
+      unit.hidden = invalid || quantity <= 1n;
+      if (invalid || quantity < 1n) {
+        total.value = '—';
+        breakdown.textContent = '';
+        return;
+      }
+
+      const count = BigInt(value || '0');
+      const firstTen = count < 10n ? count : 10n;
+      const nextTen = count > 20n ? 10n : count - firstTen;
+      const remaining = count - firstTen - nextTen;
+      const netZlotys = firstTen * 12n + nextTen * 10n + remaining * 8n;
+      showAmount(netZlotys * quantity, total, breakdown);
+      if (!unit.hidden) showAmount(netZlotys, unitTotal, unitBreakdown);
+    }
+
+    pages.addEventListener('input', calculate);
+    copies.addEventListener('input', calculate);
+    window.addEventListener('pageshow', calculate);
+    calculate();
+  </script>
+</body>
+</html>
